@@ -114,43 +114,43 @@ After `python -m src.pipeline`:
 
 ## 8. Results
 
-Trained on 804,056 open store-days up to 19 Jun 2015 and evaluated on 40,282 open store-days from 20 Jun to 31 Jul 2015 (all 1,115 stores). Full numbers are in `models/metrics.json`.
+Trained on 804,056 open store-days up to 19 Jun 2015 and evaluated on 40,282 open store days from 20 Jun to 31 Jul 2015 (all 1,115 stores). Full numbers are in `models/metrics.json`.
 
 | Model | RMSPE (primary) | RMSE (EUR) | MAE (EUR) | Within +/-10% ("accuracy") | Bias | R2 | Main limitation |
 |---|---|---|---|---|---|---|---|
-| Baseline: store x weekday x promo median | 0.145 | 1,149 | 766 | 56.2% | -4.3% | 0.859 | Ignores seasonality, closures and trends; under-forecasts the busy days after a closure |
+| Baseline: store x weekday x promo median | 0.145 | 1,149 | 766 | 56.2% | -4.3% | 0.859 | Ignores seasonality, closures and trends under forecasts the busy days after a closure |
 | Model 1: Ridge regression | 0.164 | 1,191 | 828 | 51.4% | +0.8% | 0.848 | Additive in log space, so it cannot learn store-specific promo or weekday effects; *worse* than the baseline |
-| **Model 2: Gradient boosting** | **0.116** | **837** | **570** | **68.0%** | **-0.05%** | **0.925** | Cannot foresee one-off events (clearance sales, re-openings); no uncertainty estimate |
+| **Model 2: Gradient boosting** | **0.116** | **837** | **570** | **68.0%** | **-0.05%** | **0.925** | Cannot foresee one-off events (clearance sales, re openings); no uncertainty estimate |
 
 ### Critical evaluation
 
-**Why these metrics.** RMSPE is the official competition metric and is relative: a EUR 500 miss matters more for a small store than for a large one, which is how managers judge a forecast. Squaring punishes the large misses that cause empty shelves or idle staff. RMSE and MAE give the error in euros, "within +/-10%" is the closest thing to accuracy for a regression task, and bias shows whether a model consistently over- or under-orders. Classification metrics such as precision and recall do not apply because the target is a continuous amount.
+**Why these metrics.** RMSPE is the official competition metric and is relative a EUR 500 miss matters more for a small store than for a large one, which is how managers judge a forecast. Squaring punishes the large misses that cause empty shelves or idle staff. RMSE and MAE give the error in euros, "within +/-10%" is the closest thing to accuracy for a regression task, and bias shows whether a model consistently over or under orders. Classification metrics such as precision and recall do not apply because the target is a continuous amount.
 
-**Best model.** Gradient boosting wins on every metric. It cuts RMSPE by 20% relative to the baseline (0.145 to 0.116) and MAE by EUR 195 per store-day. Its bias is almost exactly zero.
+**Best model.** Gradient boosting wins on every metric. It cuts RMSPE by 20% relative to the baseline (0.145 to 0.116) and MAE by EUR 195 per store day. Its bias is almost exactly zero.
 
-**Is the improvement meaningful?** Yes. A paired bootstrap that resamples whole stores 1,000 times gives an RMSPE reduction of 0.029, with a 95% CI of 0.025 to 0.033. Gradient boosting beat the baseline in 100% of resamples. At the planning level, the store's 6-week total is off by a median of 2.6%, against 5.5% for the baseline. The chain's daily total is off by 3.6%, against 6.4%. Ridge regression is *significantly worse* than the baseline (CI -0.022 to -0.017). A single global linear model cannot express "this store reacts to promotions more than that one", which the baseline's per-store lookup table gets for free. More complex is not automatically better.
+**Is the improvement meaningful?** Yes. A paired bootstrap that resamples whole stores 1,000 times gives an RMSPE reduction of 0.029, with a 95% CI of 0.025 to 0.033. Gradient boosting beat the baseline in 100% of resamples. At the planning level, the store's 6 week total is off by a median of 2.6%, against 5.5% for the baseline. The chain's daily total is off by 3.6%, against 6.4%. Ridge regression is *significantly worse* than the baseline (CI -0.022 to -0.017). A single global linear model cannot express "this store reacts to promotions more than that one", which the baseline's per store lookup table gets for free. More complex is not automatically better.
 
 **Where the model fails.**
-* **One-off events.** The two worst stores account for a visible part of the error. Without them, RMSPE drops from 0.116 to 0.112. Store 292 had a three-day sales burst of up to 5x normal before a long closure, which looks like a clearance sale before refurbishment. Store 909 had a similar spike around a mid-July closure. Nothing in the data announces these events.
+* **One off events.** The two worst stores account for a visible part of the error. Without them, RMSPE drops from 0.116 to 0.112. Store 292 had a three day sales burst of up to 5x normal before a long closure, which looks like a clearance sale before refurbishment. Store 909 had a similar spike around a mid July closure. Nothing in the data announces these events.
 * **Refurbished stores.** The 181 stores with history gaps have an RMSPE of 0.129, against 0.114 for the rest.
-* **Weekends.** Errors are highest on Saturdays (0.134) and on the few Sunday-open stores (0.139), where volumes are smaller and more irregular.
+* **Weekends.** Errors are highest on Saturdays (0.134) and on the few Sunday open stores (0.139), where volumes are smaller and more irregular.
 * **Store type a**, the largest group, is the hardest (0.126). Type b stores are the easiest (0.100).
 * **What drives the forecast.** Permutation importance says the forecast is driven mostly by the store's own weekday level, then promotions, then the days since the last closure. That last feature captures the rush after Sundays and public holidays.
 
-**Useful to the business?** Mostly yes. The model meets the success target (RMSPE < 0.15, a reliable improvement over the baseline). Two thirds of store-days are within +/-10%, and 6-week store totals are within about 3%. That is precise enough for weekly rosters and for replenishment volumes at the distribution centre. It is not precise enough to plan individual days at stores with planned closures or events. Managers should adjust those days by hand, which is why the app shows the forecast day by day.
+**Useful to the business?** Mostly yes. The model meets the success target (RMSPE < 0.15, a reliable improvement over the baseline). Two thirds of store days are within +/-10%, and 6 week store totals are within about 3%. That is precise enough for weekly rosters and for replenishment volumes at the distribution centre. It is not precise enough to plan individual days at stores with planned closures or events. Managers should adjust those days by hand, which is why the app shows the forecast day by day.
 
-**Assumptions and bias.** The model assumes promotions, opening days and holidays are known in advance. It has been tested only on a summer window. It learns correlation, not cause: stores near competitors sell more because they are in busy city centres. The data covers only German stores in 2013-2015.
+**Assumptions and bias.** The model assumes promotions, opening days and holidays are known in advance. It has been tested only on a summer window. It learns correlation, not cause: stores near competitors sell more because they are in busy city centres. The data covers only German stores in 2013 to 2015.
 
-**Additional data that would help.** Planned refurbishments and closures with dates, local events, weather, school-holiday calendars per state, prices and promotion depth, competitor promotions, and store size or footfall. Prediction intervals would also tell managers how far to trust each day.
+**Additional data that would help.** Planned refurbishments and closures with dates, local events, weather, school holiday calendars per state, prices and promotion depth, competitor promotions, and store size or footfall. Prediction intervals would also tell managers how far to trust each day.
 
 ## 9. Limitations and assumptions
 
-* **Single hold-out window.** Results come from one 6-week summer window (20 Jun - 31 Jul 2015). Winter, and especially the December peak, is not in the hold-out, so accuracy there is unproven.
+* **Single hold out window.** Results come from one 6 week summer window (20 Jun to 31 Jul 2015). Winter, and especially the December peak, is not in the hold out, so accuracy there is unproven.
 * **Planned inputs assumed known.** Promotions, opening days and holidays for the forecast period are assumed to be known in advance (true for Rossmann's central promo calendar, but a change at short notice breaks the forecast).
-* **No external drivers.** Weather, local events, competitor promotions, prices and macro-economics are not in the data.
+* **No external drivers.** Weather, local events, competitor promotions, prices and macro economics are not in the data.
 * **Store gaps.** 180 stores have no data for the second half of 2014 (probably refurbishment); store statistics for them rely on less history, and post-refurbishment level changes are not modelled.
-* **Bias in the data.** Only German stores from 2013-2015; behaviour may differ in other countries or after 2015 (e.g. online shopping growth). Stores near competitors look *more* successful because they sit in busy city centres: the model learns correlation, not causation, so it must not be used to judge the effect of a new competitor.
+* **Bias in the data.** Only German stores from 2013 to 2015 behaviour may differ in other countries or after 2015 (e.g. online shopping growth). Stores near competitors look *more* successful because they sit in busy city centres: the model learns correlation, not causation, so it must not be used to judge the effect of a new competitor.
 * **Customers not used**, although it is the strongest correlate of sales, because it is not known in advance.
-* **Hyper-parameters not tuned.** The gradient boosting settings in `config.yaml` are reasonable defaults, not tuned, so the hold-out stays a fair test; time-series cross-validation could improve them.
-* **Point forecasts only.** No prediction intervals; a manager does not see how uncertain a given day is.
+* **Hyper-parameters not tuned.** The gradient boosting settings in `config.yaml` are reasonable defaults, not tuned, so the hold out stays a fair test time series cross validation could improve them.
+* **Point forecasts only.** No prediction intervals a manager does not see how uncertain a given day is.
 * **Store-level, not product-level.** The model forecasts total store sales, not individual products, so it helps with staffing more directly than with product replenishment.
