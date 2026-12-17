@@ -124,11 +124,15 @@ Trained on 804,056 open store-days up to 19 Jun 2015 and evaluated on 40,282 ope
 
 ### Critical evaluation
 
-**Why these metrics.** RMSPE is the official competition metric and is relative a EUR 500 miss matters more for a small store than for a large one, which is how managers judge a forecast. Squaring punishes the large misses that cause empty shelves or idle staff. RMSE and MAE give the error in euros, "within +/-10%" is the closest thing to accuracy for a regression task, and bias shows whether a model consistently over or under orders. Classification metrics such as precision and recall do not apply because the target is a continuous amount.
+**Why these metrics.** 
+
+RMSPE is the official competition metric and is relative a EUR 500 miss matters more for a small store than for a large one, which is how managers judge a forecast. Squaring punishes the large misses that cause empty shelves or idle staff. RMSE and MAE give the error in euros, "within +/-10%" is the closest thing to accuracy for a regression task, and bias shows whether a model consistently over or under orders. Classification metrics such as precision and recall do not apply because the target is a continuous amount.
 
 **Best model.** Gradient boosting wins on every metric. It cuts RMSPE by 20% relative to the baseline (0.145 to 0.116) and MAE by EUR 195 per store day. Its bias is almost exactly zero.
 
-**Is the improvement meaningful?** Yes. A paired bootstrap that resamples whole stores 1,000 times gives an RMSPE reduction of 0.029, with a 95% CI of 0.025 to 0.033. Gradient boosting beat the baseline in 100% of resamples. At the planning level, the store's 6 week total is off by a median of 2.6%, against 5.5% for the baseline. The chain's daily total is off by 3.6%, against 6.4%. Ridge regression is *significantly worse* than the baseline (CI -0.022 to -0.017). A single global linear model cannot express "this store reacts to promotions more than that one", which the baseline's per store lookup table gets for free. More complex is not automatically better.
+**Is the improvement meaningful?** 
+
+Yes. A paired bootstrap that resamples whole stores 1,000 times gives an RMSPE reduction of 0.029, with a 95% CI of 0.025 to 0.033. Gradient boosting beat the baseline in 100% of resamples. At the planning level, the store's 6 week total is off by a median of 2.6%, against 5.5% for the baseline. The chain's daily total is off by 3.6%, against 6.4%. Ridge regression is *significantly worse* than the baseline (CI -0.022 to -0.017). A single global linear model cannot express "this store reacts to promotions more than that one", which the baseline's per store lookup table gets for free. More complex is not automatically better.
 
 **Where the model fails.**
 * **One off events.** The two worst stores account for a visible part of the error. Without them, RMSPE drops from 0.116 to 0.112. Store 292 had a three day sales burst of up to 5x normal before a long closure, which looks like a clearance sale before refurbishment. Store 909 had a similar spike around a mid July closure. Nothing in the data announces these events.
@@ -137,7 +141,9 @@ Trained on 804,056 open store-days up to 19 Jun 2015 and evaluated on 40,282 ope
 * **Store type a**, the largest group, is the hardest (0.126). Type b stores are the easiest (0.100).
 * **What drives the forecast.** Permutation importance says the forecast is driven mostly by the store's own weekday level, then promotions, then the days since the last closure. That last feature captures the rush after Sundays and public holidays.
 
-**Useful to the business?** Mostly yes. The model meets the success target (RMSPE < 0.15, a reliable improvement over the baseline). Two thirds of store days are within +/-10%, and 6 week store totals are within about 3%. That is precise enough for weekly rosters and for replenishment volumes at the distribution centre. It is not precise enough to plan individual days at stores with planned closures or events. Managers should adjust those days by hand, which is why the app shows the forecast day by day.
+**Useful to the business?** 
+
+Mostly yes. The model meets the success target (RMSPE < 0.15, a reliable improvement over the baseline). Two thirds of store days are within +/-10%, and 6 week store totals are within about 3%. That is precise enough for weekly rosters and for replenishment volumes at the distribution centre. It is not precise enough to plan individual days at stores with planned closures or events. Managers should adjust those days by hand, which is why the app shows the forecast day by day.
 
 **Assumptions and bias.** The model assumes promotions, opening days and holidays are known in advance. It has been tested only on a summer window. It learns correlation, not cause: stores near competitors sell more because they are in busy city centres. The data covers only German stores in 2013 to 2015.
 
